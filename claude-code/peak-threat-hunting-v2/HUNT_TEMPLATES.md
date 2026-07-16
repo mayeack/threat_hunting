@@ -98,6 +98,11 @@ Use this template for documenting each hunt.
 |-------------|-------------|--------|
 | | | |
 
+### Notable Events Created
+| Rule Name | Severity | Security Domain | MITRE Technique | Creation Status |
+|-----------|----------|-----------------|-----------------|-----------------|
+| | | | | Success / Failed / Skipped |
+
 ### Detections Created/Updated
 | Detection ID | Type | Description | Hierarchy Level |
 |--------------|------|-------------|-----------------|
@@ -129,6 +134,8 @@ Use this template for documenting each hunt.
 |--------|-------|
 | Detections created | |
 | Detections updated | |
+| Notable Events created | |
+| Notable Events skipped | |
 | Incidents opened (during hunt) | |
 | Incidents opened (from new detections) | |
 | Gaps identified | |
@@ -143,10 +150,13 @@ Use this template for documenting each hunt.
 ### A. Full Query Log
 [All queries run during the hunt]
 
-### B. Data Samples
+### B. Notable Event Detail Log
+[For each Notable Event created, record the full sendalert query and Splunk response]
+
+### C. Data Samples
 [Representative data samples if helpful]
 
-### C. References
+### D. References
 [Links to threat intel, prior hunts, documentation]
 ```
 
@@ -206,6 +216,7 @@ Track cumulative hunt program metrics.
 | Hunts completed | | | |
 | Detections created | | | |
 | Detections updated | | | |
+| Notable Events created | | | |
 | Incidents opened | | | |
 | Gaps identified | | | |
 | Gaps closed | | | |
@@ -278,6 +289,10 @@ Result: [brief summary]
 ## Quick Findings
 - [ ] Finding: [description]
 - [ ] Finding: [description]
+
+## Notable Events Created
+- [ ] Notable: [rule_name] | Severity: [severity] | Status: [created/skipped]
+- [ ] Notable: [rule_name] | Severity: [severity] | Status: [created/skipped]
 
 ## Follow-up Actions
 - [ ] Action needed

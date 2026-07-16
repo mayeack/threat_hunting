@@ -364,3 +364,51 @@ index=<index>
 | eval severity="[critical|high|medium|low]"
 | eval mitre_attack="[T####]"
 ```
+
+### Create Immediate Notable Event via sendalert
+
+Use this pattern to create a Notable Event directly from hunt findings. Requires Splunk Enterprise Security.
+
+```spl
+| makeresults
+| eval rule_name="PEAK Hunt: <topic> - <finding_title>",
+       rule_description="<finding_description>",
+       security_domain="<network|endpoint|access|identity|audit>",
+       severity="<critical|high|medium|low|informational>",
+       drilldown_search="<SPL query that produced the finding>",
+       src="<source_ip_or_host>",
+       dest="<dest_ip_or_host>",
+       user="<username>",
+       mitre_attack_id="<T####>"
+| sendalert notable
+```
+
+### Notable Event Field Reference
+
+| Field | Required | Description | Valid Values |
+|-------|----------|-------------|--------------|
+| `rule_name` | Yes | Name of the detection/finding | Free text |
+| `rule_description` | Yes | Description of what was found | Free text |
+| `security_domain` | Yes | ES security domain | `network`, `endpoint`, `access`, `identity`, `audit` |
+| `severity` | Yes | Finding severity | `critical`, `high`, `medium`, `low`, `informational` |
+| `drilldown_search` | No | SPL query for analyst drilldown | Valid SPL |
+| `src` | No | Source IP or hostname | IP or hostname |
+| `dest` | No | Destination IP or hostname | IP or hostname |
+| `user` | No | Associated username | Username string |
+| `mitre_attack_id` | No | MITRE ATT&CK technique ID | `T####` or `T####.###` |
+
+### Security Domain Selection Guide
+
+| Data Source | Security Domain |
+|-------------|-----------------|
+| Firewall, proxy, DNS, IDS/IPS, network flow | `network` |
+| Process, sysmon, endpoint detection, file activity | `endpoint` |
+| Authentication, VPN, SSO | `access` |
+| User accounts, identity management, Active Directory | `identity` |
+| Configuration changes, audit trails, compliance | `audit` |
+
+### Check ES Availability
+```spl
+| rest /services/apps/local/SplunkEnterpriseSecuritySuite 
+| table title, version
+```

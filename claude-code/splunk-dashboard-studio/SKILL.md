@@ -315,9 +315,11 @@ DOS enables conditional formatting using the pattern:
 
 See [viz-reference.md](viz-reference.md) for the full DOS function catalog.
 
-### Step 7: Delegate to the Builder Subagent
+### Step 7: Build the Dashboard
 
-Once you have gathered requirements (steps 1-3) and made design decisions, delegate the actual dashboard construction to the **`dashboard-studio-builder`** subagent. Pass it a build spec:
+Once you have gathered requirements (steps 1-3) and made design decisions, construct the dashboard.
+
+If a **`dashboard-studio-builder`** subagent is configured in `.claude/agents/` or `~/.claude/agents/`, delegate the build to it with the Agent tool. Otherwise build the JSON inline using the schema and patterns in this skill — the subagent is an optional accelerator, not a requirement. Either way, pass or work from this build spec:
 
 ```
 Build Spec:
@@ -348,7 +350,7 @@ Build Spec:
 
 The subagent handles data discovery via Splunk MCP, JSON assembly, deployment, and validation. It returns the complete dashboard definition and a summary.
 
-If you prefer to build the JSON directly without the subagent, follow the schema and patterns documented in this skill and the reference files.
+If the subagent is not available, or you prefer to build the JSON directly, follow the schema and patterns documented in this skill and the reference files. This path is fully supported.
 
 ## Expressions for Conditional Visibility
 
@@ -400,15 +402,17 @@ Show or hide panels based on conditions:
 8. **Standard canvas width**: 1440px for absolute, 1200px for grid
 9. **Consistent spacing**: Use multiples of 8px for gutters and margins
 
-## Builder Subagent
+## Builder Subagent (Optional)
 
-The **`dashboard-studio-builder`** subagent (`~/.cursor/agents/dashboard-studio-builder.md`) handles the full build lifecycle:
+If you maintain a **`dashboard-studio-builder`** subagent (`~/.claude/agents/dashboard-studio-builder.md`, or `.claude/agents/` for project scope), invoke it with the Agent tool to handle the full build lifecycle:
 1. Data discovery via Splunk MCP (indexes, sourcetypes, fields)
 2. JSON definition assembly with all sections
 3. Deployment to Splunk via MCP (if available)
 4. Structural validation (viz-to-layout, datasource refs, token consistency)
 
 Invoke it with the build spec template from Step 7 above. The subagent has the complete Splunk UI Design System standards baked in -- color palette, accessibility rules, and information hierarchy patterns.
+
+This subagent is not distributed with this skill. Without it, follow the Design Best Practices above and build inline.
 
 ## Additional Resources
 

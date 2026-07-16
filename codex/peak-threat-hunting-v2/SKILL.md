@@ -1,11 +1,11 @@
 ---
-name: peak-threat-hunting
-description: Conduct threat hunts in Splunk using the PEAK framework (Prepare, Execute, Act with Knowledge). Supports hypothesis-driven, baseline, and model-assisted hunts. Use when the user wants to threat hunt, investigate security anomalies, baseline data sources, detect adversary techniques, or map findings to MITRE ATT&CK.
+name: peak-threat-hunting-v2
+description: Conduct threat hunts in Splunk using the PEAK framework (Prepare, Execute, Act with Knowledge) and create Notable Events for findings. Supports hypothesis-driven, baseline, and model-assisted hunts. Automatically generates Notable Events in Splunk Enterprise Security via sendalert. Use when the user wants to threat hunt, investigate security anomalies, baseline data sources, detect adversary techniques, map findings to MITRE ATT&CK, create notable events, or generate correlation search results.
 ---
 
-# PEAK Threat Hunting in Splunk
+# PEAK Threat Hunting in Splunk (V2 — Notable Events)
 
-Guide threat hunts using the PEAK framework, executing SPL queries via the Splunk MCP server.
+Guide threat hunts using the PEAK framework, executing SPL queries via the Splunk MCP server. This version adds automatic Notable Event creation in Splunk ES for hunt findings.
 
 ## Quick Start
 
@@ -18,9 +18,11 @@ When a user requests a threat hunt:
 
 2. **Follow the PEAK phases**: Prepare → Execute → Act
 
-3. **Run SPL queries** using the Splunk MCP server's `run_splunk_query` tool
+3. **Run SPL queries** using the Splunk MCP server's `run_query` tool (a logical name — see [Splunk MCP Server Usage](#splunk-mcp-server-usage) to resolve it to your server's actual tool)
 
 4. **Track progress** using the hunt checklist for the selected type
+
+5. **Create Notable Events** for confirmed findings (Act phase — requires ES)
 
 ## Hunt Type Selection
 
@@ -31,6 +33,24 @@ Is this topic-based or data-based?
 │   └── No (explicit detection logic) → Hypothesis-Driven Hunt
 └── Data-based (understand a data source) → Baseline Hunt
 ```
+
+---
+
+## ES Availability Check
+
+Before creating Notable Events, verify that Splunk Enterprise Security is installed.
+
+```
+Action: Run via Splunk MCP
+Tool: run_query
+Query: | rest /services/apps/local/SplunkEnterpriseSecuritySuite | table title, version
+Purpose: Confirm ES is installed
+```
+
+- **ES found**: Proceed with Notable Event creation in the Act phase.
+- **ES not found**: Warn the user that Notable Events cannot be created. Continue with standard findings presentation, dashboards, and documentation only.
+
+Cache this result for the duration of the hunt session — do not re-check for every finding.
 
 ---
 
@@ -77,13 +97,13 @@ Example: "An adversary may be exfiltrating data via DNS tunneling from finance e
 
 ```
 Action: Run via Splunk MCP
-Tool: get_indexes
+Tool: list_indexes
 Purpose: Identify available data sources
 ```
 
 ```
 Action: Run via Splunk MCP
-Tool: run_splunk_query
+Tool: run_query
 Query: | tstats count WHERE index=* by index, sourcetype | sort -count
 Purpose: See data volume by sourcetype
 ```
@@ -125,6 +145,7 @@ Hunt Execution Checklist:
 Hunt Completion Checklist:
 - [ ] Hunt preserved (queries, data, findings)
 - [ ] Findings documented
+- [ ] Notable Events created for confirmed findings (if ES available)
 - [ ] Detections created/updated
 - [ ] Dashboard created (if applicable)
 - [ ] New hunt ideas logged
@@ -135,9 +156,11 @@ Hunt Completion Checklist:
 
 **2. Document Findings**: Use template in [HUNT_TEMPLATES.md](HUNT_TEMPLATES.md)
 
-**3. Create Detections**: Convert findings to automated detection (see Detection Hierarchy below)
+**3. Create Notable Events**: Follow the [Notable Event Creation Workflow](#notable-event-creation-workflow) below for each finding. Ask the user per-finding whether to create a Notable Event.
 
-**4. Create Dashboard**: If the hunt produced findings that warrant ongoing monitoring or analyst review (Detection Hierarchy Level 2), invoke the `splunk-dashboard-studio` skill. Pass it:
+**4. Create Detections**: Convert findings to automated detection (see Detection Hierarchy below)
+
+**5. Create Dashboard**: If the hunt produced findings that warrant ongoing monitoring or analyst review (Detection Hierarchy Level 2), invoke the `$splunk-dashboard-studio` skill. Pass it:
 - All SPL queries used during the Execute phase (both successful and refined versions)
 - The hunt hypothesis and ABLE scope (Actor, Behavior, Location, Evidence)
 - Key findings: field names, notable values, thresholds discovered
@@ -145,9 +168,7 @@ Hunt Completion Checklist:
 - Any severity classifications or risk scores identified
 - Context about the target audience (SOC analysts, hunt team, management)
 
-The subagent will design the layout, select appropriate visualizations, assemble valid Simple XML, and optionally deploy and test the dashboard on the Splunk instance.
-
-**5. Communicate**: Share with SOC, IR, detection engineering teams
+**6. Communicate**: Share with SOC, IR, detection engineering teams
 
 ---
 
@@ -171,7 +192,7 @@ Baseline Preparation Checklist:
 
 ```
 Action: Run via Splunk MCP
-Tool: run_splunk_query
+Tool: run_query
 Query: | metadata type=sourcetypes index=<target_index> | table sourcetype, totalCount, lastTime
 Purpose: Understand sourcetype coverage
 ```
@@ -194,7 +215,7 @@ Baseline Execution Checklist:
 
 ```
 Action: Run via Splunk MCP
-Tool: run_splunk_query
+Tool: run_query
 Query: index=<target> | head 1000 | fieldsummary | table field, count, distinct_count, is_exact, numeric_count
 Purpose: Understand field characteristics
 ```
@@ -202,13 +223,10 @@ Purpose: Understand field characteristics
 **2. Review Distributions**: Establish baselines:
 
 ```spl
-# Categorical field distribution
 index=<target> | stats count by <field> | sort -count | head 20
 
-# Numeric field statistics
 index=<target> | stats avg(<field>) median(<field>) stdev(<field>) min(<field>) max(<field>)
 
-# Cardinality check
 index=<target> | stats dc(<field>) as unique_values
 ```
 
@@ -226,7 +244,9 @@ Document baseline including:
 - Known benign outliers
 - Detection candidates
 
-**Create Baseline Dashboard**: Baseline hunts are especially well suited for dashboards. Invoke the `splunk-dashboard-studio` skill to create a baseline monitoring dashboard. Pass it:
+**Create Notable Events**: If the baseline hunt identified security-relevant outliers, follow the [Notable Event Creation Workflow](#notable-event-creation-workflow) for each finding. Ask the user per-finding whether to create a Notable Event.
+
+**Create Baseline Dashboard**: Baseline hunts are especially well suited for dashboards. Invoke the `$splunk-dashboard-studio` skill to create a baseline monitoring dashboard. Pass it:
 - The distribution queries (categorical, numeric, cardinality)
 - The data dictionary fields and their characteristics
 - Outlier thresholds discovered during the hunt
@@ -273,13 +293,10 @@ M-ATH Execution Checklist:
 **Key SPL for M-ATH**:
 
 ```spl
-# Anomaly detection
 index=<target> | anomalydetection <field> action=annotate
 
-# Time series prediction
 index=<target> | timechart count | predict count future_timespan=24
 
-# Clustering
 index=<target> | cluster field=<text_field> showcount=true
 ```
 
@@ -289,7 +306,72 @@ Same as hypothesis-driven, but also:
 - Preserve trained models
 - Document model parameters and accuracy
 - Consider model-based alerting
-- Invoke the `splunk-dashboard-studio` skill to create a model monitoring dashboard that tracks model outputs, anomaly scores, and prediction accuracy over time
+- Invoke the `$splunk-dashboard-studio` skill to create a model monitoring dashboard that tracks model outputs, anomaly scores, and prediction accuracy over time
+
+**Create Notable Events**: Follow the [Notable Event Creation Workflow](#notable-event-creation-workflow) for model-identified findings. Ask the user per-finding whether to create a Notable Event.
+
+---
+
+## Notable Event Creation Workflow
+
+This workflow creates immediate Notable Events in Splunk ES for hunt findings. It runs during the Act phase after findings are presented to the user.
+
+**Prerequisite**: ES must be available (see [ES Availability Check](#es-availability-check)). If ES is not installed, skip this workflow entirely.
+
+### Step 1: Propose Notable Event Fields
+
+For each finding, auto-derive the following fields and present them to the user for review:
+
+| Field | Derivation |
+|-------|------------|
+| `rule_name` | `"PEAK Hunt: "` + hunt topic + `" - "` + finding title |
+| `rule_description` | Finding description text |
+| `security_domain` | Inferred from data source: `network` (firewall/proxy/DNS), `endpoint` (process/sysmon), `access` (auth logs), `identity` (user/account), `audit` (config/change) |
+| `severity` | From the finding severity: `critical`, `high`, `medium`, `low`, `informational` |
+| `drilldown_search` | The SPL query that produced the finding |
+| `src` | Source IP/host from finding evidence (if available) |
+| `dest` | Destination IP/host from finding evidence (if available) |
+| `user` | Username from finding evidence (if available) |
+| `mitre_attack_id` | MITRE ATT&CK technique ID if the hunt was ATT&CK-tagged |
+
+### Step 2: User Confirms or Adjusts
+
+Present the proposed fields to the user and ask:
+1. Whether to create a Notable Event for this finding
+2. Whether any field values should be adjusted
+
+Ask conversationally and wait for an explicit answer before proceeding.
+
+Creating a Notable Event writes to Splunk ES and pages on-call downstream. Never create one without explicit user confirmation for that specific finding. If the user declines, skip to the next finding.
+
+### Step 3: Execute sendalert notable
+
+Build and run the SPL query via the Splunk MCP:
+
+```
+Action: Run via Splunk MCP
+Tool: run_query
+Query:
+| makeresults
+| eval rule_name="<rule_name>",
+       rule_description="<rule_description>",
+       security_domain="<security_domain>",
+       severity="<severity>",
+       drilldown_search="<drilldown_search>",
+       src="<src>",
+       dest="<dest>",
+       user="<user>",
+       mitre_attack_id="<mitre_attack_id>"
+| sendalert notable
+Purpose: Create Notable Event for finding
+```
+
+- On **success**: Confirm to the user that the Notable Event was created, including the `rule_name` and `severity`.
+- On **error**: Report the error to the user. Common issues: ES not installed, insufficient permissions, or the `notable` alert action not configured.
+
+### Step 4: Record in Hunt Documentation
+
+Add the created Notable Event to the hunt report (see [HUNT_TEMPLATES.md](HUNT_TEMPLATES.md) Notable Events section).
 
 ---
 
@@ -304,7 +386,9 @@ Convert hunt findings to automated detection. Choose the highest feasible level:
 | 2 | **Dashboards** | Summarized for analyst review | Daily anomaly dashboard |
 | 1 (Lowest) | **Reports** | High false positives, needs expertise | Weekly outlier report |
 
-**For Level 2 (Dashboards)**: Always invoke the `splunk-dashboard-studio` skill. It will take your hunt queries and findings and produce a validated Simple XML dashboard with appropriate visualizations, drilldown, and filtering. This is the recommended output for hunts that identify patterns requiring ongoing human review but are not yet mature enough for fully automated detection (Level 3-4).
+**For Level 4 (Signatures/Rules)**: During this hunt, immediate Notable Events are created via `| sendalert notable` for confirmed findings. For persistent automated detection, recommend the user create a scheduled Correlation Search in ES using the hunt's SPL query.
+
+**For Level 2 (Dashboards)**: Always invoke the `$splunk-dashboard-studio` skill. It will take your hunt queries and findings and produce a validated dashboard with appropriate visualizations, drilldown, and filtering.
 
 ---
 
@@ -327,6 +411,7 @@ Track these for each hunt:
 | Metric | What to Record |
 |--------|----------------|
 | Detections created/updated | Count and IDs |
+| Notable Events created | Count, rule_names, severities |
 | Incidents opened | During hunt + from new detections |
 | Gaps identified/closed | Data, visibility, tooling gaps |
 | Vulnerabilities found | Misconfigs, missing patches |
@@ -338,10 +423,16 @@ See [HUNT_TEMPLATES.md](HUNT_TEMPLATES.md) for metrics tracking template.
 
 ## Splunk MCP Server Usage
 
-Always use the Splunk MCP server to run queries:
+Always use the Splunk MCP server to run queries (configured under `mcp_servers` in `~/.codex/config.toml`). This skill refers to tools by **logical name** — different Splunk MCP servers expose them under different names, so at the start of a hunt, inspect the connected server's tool list and resolve each logical name to the actual tool. Do not guess: if no tool matches a capability, tell the user which one is missing.
+
+| Logical name | Capability | Common actual names |
+|--------------|------------|---------------------|
+| `run_query` | Execute an SPL search | `run_splunk_query`, `splunk_run_query`, `search` |
+| `list_indexes` | List available indexes | `get_indexes`, `splunk_get_indexes` |
+| `list_knowledge_objects` | List saved searches, alerts, macros | `get_knowledge_objects`, `splunk_get_knowledge_objects` |
 
 ```
-Tool: run_splunk_query
+Tool: run_query
 Parameters:
   - query: SPL query string (required)
   - earliest_time: Start time (default: -24h)
@@ -350,8 +441,15 @@ Parameters:
 ```
 
 **Other useful tools**:
-- `get_indexes`: List available indexes
-- `get_knowledge_objects`: List saved searches, alerts, macros, etc.
+- `list_indexes`: List available indexes
+- `list_knowledge_objects`: List saved searches, alerts, macros, etc.
+
+**Notable Event creation pattern** (requires ES):
+```
+Tool: run_query
+Query: | makeresults | eval rule_name="...", severity="...", ... | sendalert notable
+Purpose: Create an immediate Notable Event for a hunt finding
+```
 
 ---
 

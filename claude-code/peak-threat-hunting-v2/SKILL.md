@@ -18,7 +18,7 @@ When a user requests a threat hunt:
 
 2. **Follow the PEAK phases**: Prepare → Execute → Act
 
-3. **Run SPL queries** using the Splunk MCP server's `run_splunk_query` tool
+3. **Run SPL queries** using the Splunk MCP server's `run_query` tool (a logical name — see [Splunk MCP Server Usage](#splunk-mcp-server-usage) to resolve it to your server's actual tool)
 
 4. **Track progress** using the hunt checklist for the selected type
 
@@ -42,7 +42,7 @@ Before creating Notable Events, verify that Splunk Enterprise Security is instal
 
 ```
 Action: Run via Splunk MCP
-Tool: run_splunk_query
+Tool: run_query
 Query: | rest /services/apps/local/SplunkEnterpriseSecuritySuite | table title, version
 Purpose: Confirm ES is installed
 ```
@@ -97,13 +97,13 @@ Example: "An adversary may be exfiltrating data via DNS tunneling from finance e
 
 ```
 Action: Run via Splunk MCP
-Tool: get_indexes
+Tool: list_indexes
 Purpose: Identify available data sources
 ```
 
 ```
 Action: Run via Splunk MCP
-Tool: run_splunk_query
+Tool: run_query
 Query: | tstats count WHERE index=* by index, sourcetype | sort -count
 Purpose: See data volume by sourcetype
 ```
@@ -192,7 +192,7 @@ Baseline Preparation Checklist:
 
 ```
 Action: Run via Splunk MCP
-Tool: run_splunk_query
+Tool: run_query
 Query: | metadata type=sourcetypes index=<target_index> | table sourcetype, totalCount, lastTime
 Purpose: Understand sourcetype coverage
 ```
@@ -215,7 +215,7 @@ Baseline Execution Checklist:
 
 ```
 Action: Run via Splunk MCP
-Tool: run_splunk_query
+Tool: run_query
 Query: index=<target> | head 1000 | fieldsummary | table field, count, distinct_count, is_exact, numeric_count
 Purpose: Understand field characteristics
 ```
@@ -340,7 +340,9 @@ Present the proposed fields to the user and ask:
 1. Whether to create a Notable Event for this finding
 2. Whether any field values should be adjusted
 
-If the user declines, skip to the next finding.
+Use the **AskUserQuestion** tool for this confirmation so the user can accept or adjust in one step; fall back to asking conversationally if it is unavailable.
+
+Creating a Notable Event writes to Splunk ES and pages on-call downstream. Never create one without explicit user confirmation for that specific finding. If the user declines, skip to the next finding.
 
 ### Step 3: Execute sendalert notable
 
@@ -348,7 +350,7 @@ Build and run the SPL query via the Splunk MCP:
 
 ```
 Action: Run via Splunk MCP
-Tool: run_splunk_query
+Tool: run_query
 Query:
 | makeresults
 | eval rule_name="<rule_name>",
@@ -421,10 +423,18 @@ See [HUNT_TEMPLATES.md](HUNT_TEMPLATES.md) for metrics tracking template.
 
 ## Splunk MCP Server Usage
 
-Always use the Splunk MCP server to run queries:
+Always use the Splunk MCP server to run queries. This skill refers to tools by **logical name** — different Splunk MCP servers expose them under different names, so at the start of a hunt, inspect the connected server's tool list and resolve each logical name to the actual tool. Do not guess: if no tool matches a capability, tell the user which one is missing.
+
+| Logical name | Capability | Common actual names |
+|--------------|------------|---------------------|
+| `run_query` | Execute an SPL search | `run_splunk_query`, `splunk_run_query`, `search` |
+| `list_indexes` | List available indexes | `get_indexes`, `splunk_get_indexes` |
+| `list_knowledge_objects` | List saved searches, alerts, macros | `get_knowledge_objects`, `splunk_get_knowledge_objects` |
+
+Claude Code namespaces MCP tools as `mcp__<server>__<tool>`. If the tools are deferred, load them with ToolSearch first.
 
 ```
-Tool: run_splunk_query
+Tool: run_query
 Parameters:
   - query: SPL query string (required)
   - earliest_time: Start time (default: -24h)
@@ -433,12 +443,12 @@ Parameters:
 ```
 
 **Other useful tools**:
-- `get_indexes`: List available indexes
-- `get_knowledge_objects`: List saved searches, alerts, macros, etc.
+- `list_indexes`: List available indexes
+- `list_knowledge_objects`: List saved searches, alerts, macros, etc.
 
 **Notable Event creation pattern** (requires ES):
 ```
-Tool: run_splunk_query
+Tool: run_query
 Query: | makeresults | eval rule_name="...", severity="...", ... | sendalert notable
 Purpose: Create an immediate Notable Event for a hunt finding
 ```
