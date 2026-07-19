@@ -1,0 +1,5 @@
+# Hunt output — generated reports, not part of the skill packages
+hunt-reports/
+
+# Local agent settings
+.claude/settings.local.json

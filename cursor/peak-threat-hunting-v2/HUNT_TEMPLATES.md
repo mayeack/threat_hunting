@@ -2,6 +2,8 @@
 
 Templates for documenting PEAK threat hunts.
 
+> **Every hunt ships two files.** The Markdown report below is one half of the deliverable. The other half is a self-contained, CISO-ready HTML report with the same content plus charts — see [HTML_REPORT.md](HTML_REPORT.md). Write the Markdown first, then render the HTML from it. Neither ships alone.
+
 ---
 
 ## Hunt Report Template
@@ -120,11 +122,19 @@ Use this template for documenting each hunt.
 |------|----------|-------|
 | | | |
 
+### Report Deliverables
+| File | Path | Status |
+|------|------|--------|
+| Markdown report | `hunt-report-HUNT-YYYY-###.md` | Complete / Draft |
+| HTML report (CISO) | `hunt-report-HUNT-YYYY-###.html` | Complete / Draft |
+| Content parity verified | — | Yes / No |
+
 ### Stakeholder Communication
 - [ ] SOC notified
 - [ ] IR team briefed (if incidents)
 - [ ] Detection engineering engaged
 - [ ] System owners notified
+- [ ] HTML report delivered to CISO / leadership
 
 ---
 

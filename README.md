@@ -9,7 +9,7 @@ Each platform directory is self-contained — copy the one you need into your sk
 
 | Skill | Description |
 |-------|-------------|
-| **peak-threat-hunting-v2** | Threat hunting in Splunk via the PEAK framework (Prepare, Execute, Act with Knowledge). Supports hypothesis-driven, baseline, and model-assisted (M-ATH) hunts, maps findings to MITRE ATT&CK, and creates Notable Events in Splunk ES via `sendalert notable`. |
+| **peak-threat-hunting-v2** | Threat hunting in Splunk via the PEAK framework (Prepare, Execute, Act with Knowledge). Supports hypothesis-driven, baseline, and model-assisted (M-ATH) hunts, maps findings to MITRE ATT&CK, and creates Notable Events in Splunk ES via `sendalert notable`. Every hunt delivers a paired Markdown + self-contained HTML report (charts, severity badges, executive summary) for CISO review. |
 | **splunk-dashboard-studio** | Build Splunk Dashboard Studio dashboards from JSON definitions. Covers visualization selection, layout, tokens, interactivity, dynamic options syntax (DOS), and conditional formatting. |
 
 The two are designed to work together: a PEAK hunt that reaches Detection Hierarchy Level 2 hands its queries and findings to `splunk-dashboard-studio` to produce a monitoring dashboard.
@@ -21,6 +21,7 @@ claude-code/ | cursor/ | antigravity/ | codex/
 ├── peak-threat-hunting-v2/
 │   ├── SKILL.md
 │   ├── HUNT_TEMPLATES.md      # hunt report + metrics templates
+│   ├── HTML_REPORT.md         # CISO-ready HTML report template + chart specs
 │   ├── MITRE_MAPPING.md       # ATT&CK technique hunting guidance
 │   └── SPL_PATTERNS.md        # common hunting SPL patterns
 └── splunk-dashboard-studio/
