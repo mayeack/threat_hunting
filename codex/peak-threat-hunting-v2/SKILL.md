@@ -1,6 +1,6 @@
 ---
 name: peak-threat-hunting-v2
-description: Conduct threat hunts in Splunk using the PEAK framework (Prepare, Execute, Act with Knowledge) and create Notable Events for findings. Supports hypothesis-driven, baseline, and model-assisted hunts. Automatically generates Notable Events in Splunk Enterprise Security via sendalert. Use when the user wants to threat hunt, investigate security anomalies, baseline data sources, detect adversary techniques, map findings to MITRE ATT&CK, create notable events, or generate correlation search results.
+description: Conduct threat hunts in Splunk using the PEAK framework (Prepare, Execute, Act with Knowledge) and create Notable Events for findings. Supports hypothesis-driven, baseline, and model-assisted hunts. Automatically generates Notable Events in Splunk Enterprise Security via sendalert. Use when the user wants to threat hunt, investigate security anomalies, baseline data sources, detect adversary techniques, map findings to MITRE ATT&CK, create notable events, or generate correlation search results. Every hunt produces a paired Markdown and self-contained HTML report for CISO review.
 ---
 
 # PEAK Threat Hunting in Splunk (V2 — Notable Events)
@@ -144,7 +144,8 @@ Hunt Execution Checklist:
 ```
 Hunt Completion Checklist:
 - [ ] Hunt preserved (queries, data, findings)
-- [ ] Findings documented
+- [ ] Findings documented in the Markdown report
+- [ ] Parallel HTML report generated (REQUIRED — same content, CISO-ready)
 - [ ] Notable Events created for confirmed findings (if ES available)
 - [ ] Detections created/updated
 - [ ] Dashboard created (if applicable)
@@ -154,7 +155,7 @@ Hunt Completion Checklist:
 
 **1. Preserve Hunt**: Save queries, screenshots, and methodology
 
-**2. Document Findings**: Use template in [HUNT_TEMPLATES.md](HUNT_TEMPLATES.md)
+**2. Document Findings**: Produce **both** report files — see [Hunt Reporting Output](#hunt-reporting-output-required). Use the template in [HUNT_TEMPLATES.md](HUNT_TEMPLATES.md) for the Markdown report and [HTML_REPORT.md](HTML_REPORT.md) for the parallel HTML report.
 
 **3. Create Notable Events**: Follow the [Notable Event Creation Workflow](#notable-event-creation-workflow) below for each finding. Ask the user per-finding whether to create a Notable Event.
 
@@ -244,6 +245,8 @@ Document baseline including:
 - Known benign outliers
 - Detection candidates
 
+Deliver the baseline as **both** a Markdown report and a parallel HTML report — see [Hunt Reporting Output](#hunt-reporting-output-required). For baselines, the HTML charts should cover field-value distributions, cardinality by field, and the outlier thresholds established.
+
 **Create Notable Events**: If the baseline hunt identified security-relevant outliers, follow the [Notable Event Creation Workflow](#notable-event-creation-workflow) for each finding. Ask the user per-finding whether to create a Notable Event.
 
 **Create Baseline Dashboard**: Baseline hunts are especially well suited for dashboards. Invoke the `$splunk-dashboard-studio` skill to create a baseline monitoring dashboard. Pass it:
@@ -302,7 +305,7 @@ index=<target> | cluster field=<text_field> showcount=true
 
 ### Phase 3: Act
 
-Same as hypothesis-driven, but also:
+Same as hypothesis-driven — including the required paired Markdown and HTML reports (see [Hunt Reporting Output](#hunt-reporting-output-required)) — but also:
 - Preserve trained models
 - Document model parameters and accuracy
 - Consider model-based alerting
@@ -372,6 +375,28 @@ Purpose: Create Notable Event for finding
 ### Step 4: Record in Hunt Documentation
 
 Add the created Notable Event to the hunt report (see [HUNT_TEMPLATES.md](HUNT_TEMPLATES.md) Notable Events section).
+
+---
+
+## Hunt Reporting Output (REQUIRED)
+
+**Every hunt — hypothesis-driven, baseline, or M-ATH — ends with two report files.** This is not optional and does not depend on whether findings were confirmed. A refuted hypothesis still gets both files.
+
+| File | Purpose |
+|------|---------|
+| `hunt-report-<HUNT_ID>.md` | Technical report for the hunt team and version control |
+| `hunt-report-<HUNT_ID>.html` | Same content, rendered with charts and visual summaries for CISO review |
+
+Rules:
+
+1. **Same content, both files.** The HTML is a rendering of the Markdown, not a condensed version. Every section, finding, query, table, and metric appears in both. If one changes, change the other in the same turn.
+2. **Write the Markdown first**, using the Hunt Report Template in [HUNT_TEMPLATES.md](HUNT_TEMPLATES.md). Then render the HTML from it, using the template and chart specs in [HTML_REPORT.md](HTML_REPORT.md).
+3. **HTML must be self-contained** — inline CSS, inline SVG charts, `data:` URIs for any image. No CDN, no external fonts, no JavaScript dependency, no Splunk-authenticated links. It has to render from an email attachment.
+4. **Charts come from real query results** recorded during the Execute phase. Never fabricate or beautify a number that appears in a chart; omit the chart instead.
+5. **Both files are CISO-ready.** Lead with an executive summary, a one-sentence bottom line, KPI cards, and severity-ordered findings that state business impact. Keep the full technical detail below in collapsible sections — summarized up top, nothing removed.
+6. **Sanitize evidence** — HTML-escape log excerpts and defang URLs and IPs so nothing in the report is clickable to attacker infrastructure.
+
+Tell the user both file paths when the hunt completes. Run the pre-delivery checklist at the end of [HTML_REPORT.md](HTML_REPORT.md) before declaring the report finished.
 
 ---
 
@@ -455,6 +480,7 @@ Purpose: Create an immediate Notable Event for a hunt finding
 
 ## Additional Resources
 
-- [HUNT_TEMPLATES.md](HUNT_TEMPLATES.md) - Documentation templates
+- [HUNT_TEMPLATES.md](HUNT_TEMPLATES.md) - Documentation templates (Markdown report)
+- [HTML_REPORT.md](HTML_REPORT.md) - CISO-ready HTML report template, chart specs, and delivery checklist
 - [SPL_PATTERNS.md](SPL_PATTERNS.md) - Common hunting SPL patterns
 - [MITRE_MAPPING.md](MITRE_MAPPING.md) - ATT&CK technique hunting guidance
